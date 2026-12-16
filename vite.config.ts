@@ -4,7 +4,12 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   base: "./",
   plugins: [react()],
-  server: { host: "0.0.0.0" },
+  server: {
+    host: "0.0.0.0",
+    // StackBlitz preview URLs use *.webcontainer.io.
+    // Keep Vite's host check enabled and allow only that trusted preview domain.
+    allowedHosts: [".webcontainer.io"],
+  },
   build: {
     rollupOptions: {
       output: {
