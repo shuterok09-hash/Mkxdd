@@ -1,5 +1,8 @@
 # RIGFORGE — PC Building Simulator
 
+[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/shuterok09-hash/Mkxdd)
+
+
 A browser-based PC building game built with React, TypeScript, Three.js and React Three Fiber.
 
 ## Current playable systems
