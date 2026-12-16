@@ -419,7 +419,15 @@ function App() {
             <div className="compare-heading"><div><span className="eyebrow">BUILD ARCHIVE</span><h2>Сохранённые сборки</h2></div><button className="icon-button" onClick={() => setCompareOpen(false)}><X size={17} /></button></div>
             {savedBuilds.length === 0 ? <p className="empty-compare">Сохрани текущую конфигурацию, чтобы сравнить её с другими сборками.</p> : (
               <div className="compare-grid">
-                {savedBuilds.map((build, index) => <div className="compare-card" key={build.name + index}><span>{build.name}</span><b>{formatEuro(build.price)}</b><strong>{build.fps} <small>FPS</small></strong><small>{build.gpu}</small><small>{build.cpu}</small></div>)}
+                {savedBuilds.map((build) => <div className="compare-card" key={build.id}>
+                  <span>{build.name}</span><b>{formatEuro(build.price)}</b>
+                  <strong>{build.fps} <small>FPS</small></strong><small>1% low: {build.lowFps} FPS</small>
+                  <small>{build.gpu}</small><small>{build.cpu}</small>
+                  <div className="compare-card-actions">
+                    <button onClick={() => { setSelectedParts(build.parts); setGameId(build.gameId); setResolution(build.resolution); setQuality(build.quality); setCompareOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Загрузить</button>
+                    <button onClick={() => setSavedBuilds((current) => current.filter((item) => item.id !== build.id))}>Удалить</button>
+                  </div>
+                </div>)}
               </div>
             )}
           </section>
