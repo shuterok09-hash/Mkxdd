@@ -35,14 +35,18 @@ function ComponentTile({ component, selected, busy, onSelect }: {
   return (
     <button className={"part-card" + (selected ? " is-selected" : "")} onClick={onSelect} disabled={busy}>
       <div className="part-visual" style={{ "--part-accent": component.accent } as CSSProperties}>
-        {component.imageUrl ? (
-          <img className="part-image" src={component.imageUrl} alt={component.name} title={component.imageAttribution ? component.imageAttribution + " · " + (component.imageLicense || "See source licence") : component.imageSource || component.name} loading="lazy" />
-        ) : (
-          <>
-            <div className="part-orbit" />
-            <div className="part-symbol"><CategoryIcon name={icon} size={26} /></div>
-            <span className="part-mark">{component.short}</span>
-          </>
+        <div className="part-orbit" />
+        <div className="part-symbol"><CategoryIcon name={icon} size={26} /></div>
+        <span className="part-mark">{component.short}</span>
+        {component.imageUrl && (
+          <img
+            className="part-image"
+            src={component.imageUrl}
+            alt={component.name}
+            title={component.imageAttribution ? component.imageAttribution + " · " + (component.imageLicense || "See source licence") : component.imageSource || component.name}
+            loading="lazy"
+            onError={(event) => { event.currentTarget.style.display = "none"; }}
+          />
         )}
         {selected && <span className="installed-mark"><Check size={12} /></span>}
       </div>
@@ -78,6 +82,8 @@ type TechCatalogs = { CPU: PCComponent[]; GPU: PCComponent[] };
 function App() {
   const [activeCategory, setActiveCategory] = useState<ComponentCategory>("GPU");
   const [search, setSearch] = useState("");
+  const [catalogFilter, setCatalogFilter] = useState<"all" | "photos" | "verified">("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [selectedParts, setSelectedParts] = useState<Record<ComponentCategory, string>>(() => {
     try {
       const stored = localStorage.getItem("rigforge:build");
@@ -133,17 +139,21 @@ function App() {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => { setCatalogPage(0); }, [activeCategory, search]);
+  useEffect(() => { setCatalogPage(0); }, [activeCategory, search, catalogFilter]);
 
   const activeItems = useMemo(() => {
     const localItems = components.filter((item) => item.category === activeCategory);
     const externalItems = activeCategory === "CPU" ? techCatalogs.CPU
       : activeCategory === "GPU" ? techCatalogs.GPU : [];
     const query = search.trim().toLowerCase();
-    return [...localItems, ...externalItems].filter((item) => (
-      item.name + " " + item.brand + " " + item.specs.join(" ") + " " + (item.releaseYear ?? "") + " " + (item.socket ?? "")
-    ).toLowerCase().includes(query));
-  }, [activeCategory, search, techCatalogs]);
+    return [...localItems, ...externalItems]
+      .filter((item) => (
+        item.name + " " + item.brand + " " + item.specs.join(" ") + " " + (item.releaseYear ?? "") + " " + (item.socket ?? "")
+      ).toLowerCase().includes(query))
+      .filter((item) => catalogFilter === "photos" ? Boolean(item.imageUrl)
+        : catalogFilter === "verified" ? item.verified === true
+        : true);
+  }, [activeCategory, search, techCatalogs, catalogFilter]);
 
   const pageSize = 42;
   const totalPages = Math.max(1, Math.ceil(activeItems.length / pageSize));
@@ -255,8 +265,16 @@ function App() {
           <aside className="catalog-panel panel">
             <div className="panel-heading">
               <div><span className="eyebrow">HARDWARE LIBRARY / TECHAPI</span><h2>Комплектующие <span className="muted-count">{String(catalogTotal).padStart(4, "0")}</span></h2></div>
-              <button className="icon-button" title="Фильтры"><SlidersHorizontal size={16} /></button>
+              <button className={"icon-button" + (filterOpen ? " active-filter" : "")} title="Фильтры" aria-label="Фильтры каталога" onClick={() => setFilterOpen((open) => !open)}><SlidersHorizontal size={16} /></button>
             </div>
+            {filterOpen && (
+              <div className="catalog-filter-menu">
+                <span>ПОКАЗЫВАТЬ МОДЕЛИ</span>
+                <button className={catalogFilter === "all" ? "selected-filter" : ""} onClick={() => { setCatalogFilter("all"); setFilterOpen(false); }}>Все комплектующие</button>
+                <button className={catalogFilter === "photos" ? "selected-filter" : ""} onClick={() => { setCatalogFilter("photos"); setFilterOpen(false); }}>С фотографиями</button>
+                <button className={catalogFilter === "verified" ? "selected-filter" : ""} onClick={() => { setCatalogFilter("verified"); setFilterOpen(false); }}>Проверенные характеристики</button>
+              </div>
+            )}
             <div className="catalog-search">
               <Search size={16} />
               <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск комплектующих..." />
@@ -278,7 +296,7 @@ function App() {
               })}
             </div>
             <div className="catalog-divider" />
-            <div className="catalog-list-heading"><span>ВЫБЕРИ КОМПЛЕКТУЮЩУЮ</span><span>{String(activeItems.length).padStart(2, "0")} ITEMS</span></div>
+            <div className="catalog-list-heading"><span>{catalogFilter === "photos" ? "КОМПЛЕКТУЮЩИЕ С ФОТО" : catalogFilter === "verified" ? "ПРОВЕРЕННЫЕ ХАРАКТЕРИСТИКИ" : "ВЫБЕРИ КОМПЛЕКТУЮЩУЮ"}</span><span>{String(activeItems.length).padStart(2, "0")} ITEMS</span></div>
             <div className="parts-list">
               {visibleItems.map((component) => (
                 <ComponentTile
