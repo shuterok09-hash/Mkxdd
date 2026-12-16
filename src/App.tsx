@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import type { ComponentCategory, PCComponent } from "./data/components";
 import {
-  categories, components, defaultBuild, estimatePerformance, games, getComponent
+  categories, components, defaultBuild, estimatePerformance, estimatePowerRequirement, games, getComponent, catalogMeta
 } from "./data/components";
 import {
   Activity, ArrowDownUp, ArrowUpRight, Check, ChevronDown, CircuitBoard, Cpu,
@@ -176,34 +176,69 @@ function ComponentTile({ component, selected, onSelect }: {
   );
 }
 
+type SavedBuild = {
+  id: string;
+  name: string;
+  price: number;
+  fps: number;
+  lowFps: number;
+  gpu: string;
+  cpu: string;
+  parts: Record<ComponentCategory, string>;
+  gameId: string;
+  resolution: string;
+  quality: string;
+};
+
 function App() {
   const [activeCategory, setActiveCategory] = useState<ComponentCategory>("GPU");
   const [search, setSearch] = useState("");
-  const [selectedParts, setSelectedParts] = useState<Record<ComponentCategory, string>>(defaultBuild);
+  const [selectedParts, setSelectedParts] = useState<Record<ComponentCategory, string>>(() => {
+    try {
+      const stored = localStorage.getItem("rigforge:build");
+      return stored ? { ...defaultBuild, ...JSON.parse(stored) } : defaultBuild;
+    } catch { return defaultBuild; }
+  });
   const [gameId, setGameId] = useState("cyberpunk");
   const [resolution, setResolution] = useState("1440p");
+  const [quality, setQuality] = useState("high");
   const [benchmarkDone, setBenchmarkDone] = useState(false);
-  const [savedBuilds, setSavedBuilds] = useState<{ name: string; price: number; fps: number; gpu: string; cpu: string }[]>([]);
+  const [savedBuilds, setSavedBuilds] = useState<SavedBuild[]>(() => {
+    try { return JSON.parse(localStorage.getItem("rigforge:saved-builds") || "[]") as SavedBuild[]; }
+    catch { return []; }
+  });
   const [compareOpen, setCompareOpen] = useState(false);
+
+  useEffect(() => { localStorage.setItem("rigforge:build", JSON.stringify(selectedParts)); }, [selectedParts]);
+  useEffect(() => { localStorage.setItem("rigforge:saved-builds", JSON.stringify(savedBuilds)); }, [savedBuilds]);
 
   const activeItems = useMemo(() => components.filter((item) => item.category === activeCategory)
     .filter((item) => (item.name + " " + item.brand + " " + item.specs.join(" ")).toLowerCase().includes(search.toLowerCase())), [activeCategory, search]);
 
   const selectedComponents = useMemo(() => categories.map((category) => getComponent(selectedParts[category.id])).filter(Boolean) as PCComponent[], [selectedParts]);
   const totalPrice = selectedComponents.reduce((sum, item) => sum + item.price, 0);
-  const powerDraw = selectedComponents.reduce((sum, item) => sum + (item.watts ?? 0), 0);
   const psu = selectedComponents.find((item) => item.category === "Блок питания");
   const gpu = selectedComponents.find((item) => item.category === "GPU");
   const cpu = selectedComponents.find((item) => item.category === "CPU");
   const motherboard = selectedComponents.find((item) => item.category === "Материнская плата");
   const memory = selectedComponents.find((item) => item.category === "Оперативная память");
+  const pcCase = selectedComponents.find((item) => item.category === "Корпус");
+  const cooler = selectedComponents.find((item) => item.category === "Охлаждение");
+  const powerDraw = selectedComponents.filter((item) => ["CPU", "GPU", "Охлаждение"].includes(item.category)).reduce((sum, item) => sum + (item.watts ?? 0), 0) + 35;
+  const requiredPower = estimatePowerRequirement(selectedParts);
   const currentGame = games.find((game) => game.id === gameId) ?? games[0];
-  const fps = estimatePerformance(selectedParts, gameId, resolution);
+  const fps = estimatePerformance(selectedParts, gameId, resolution, quality);
+  const lowFps = Math.round(fps * 0.72);
 
   const compatibilityIssues = [
-    cpu && motherboard && cpu.socket !== motherboard.socket ? "Сокет процессора не совпадает с материнской платой" : "",
+    cpu && motherboard && cpu.socket !== motherboard.socket ? "Сокет CPU не совпадает с материнской платой" : "",
+    cpu && motherboard && cpu.supportedChipsets?.length && !cpu.supportedChipsets.includes(motherboard.chipset || "") ? "Чипсет материнской платы не указан в списке поддержки CPU" : "",
     memory && motherboard && memory.ramType !== motherboard.ramType ? "Тип памяти не поддерживается платой" : "",
-    psu && gpu && (psu.watts ?? 0) < (gpu.recommendedWatts ?? 0) ? "Мощности блока питания может быть недостаточно" : ""
+    psu && (psu.watts ?? 0) < requiredPower ? "БП слабоват: рекомендуется от " + requiredPower + " Вт" : "",
+    gpu && pcCase && gpu.gpuLengthMm && pcCase.maxGpuLengthMm && gpu.gpuLengthMm > pcCase.maxGpuLengthMm ? "Видеокарта длиннее корпуса: " + gpu.gpuLengthMm + " мм при лимите " + pcCase.maxGpuLengthMm + " мм" : "",
+    motherboard && pcCase && pcCase.supportsFormFactors?.length && !pcCase.supportsFormFactors.includes(motherboard.formFactor || "") ? "Корпус не поддерживает форм-фактор материнской платы" : "",
+    cpu && cooler && cooler.supportedSockets?.length && !cooler.supportedSockets.includes(cpu.socket || "") ? "Кулер не совместим с сокетом процессора" : "",
+    cooler?.coolerHeightMm && pcCase?.maxCpuCoolerMm && cooler.coolerHeightMm > pcCase.maxCpuCoolerMm ? "Кулер не помещается по высоте в корпус" : ""
   ].filter(Boolean);
 
   const installPart = (component: PCComponent) => {
@@ -212,12 +247,13 @@ function App() {
   };
 
   const saveBuild = () => {
-    const build = {
+    const build: SavedBuild = {
+      id: "build-" + Date.now(),
       name: "BUILD " + String(savedBuilds.length + 1).padStart(2, "0"),
-      price: totalPrice,
-      fps,
+      price: totalPrice, fps, lowFps,
       gpu: gpu?.name ?? "GPU не выбран",
-      cpu: cpu?.name ?? "CPU не выбран"
+      cpu: cpu?.name ?? "CPU не выбран",
+      parts: { ...selectedParts }, gameId, resolution, quality
     };
     setSavedBuilds((current) => [...current, build]);
     setCompareOpen(true);
@@ -262,7 +298,7 @@ function App() {
         <div className="workspace-grid">
           <aside className="catalog-panel panel">
             <div className="panel-heading">
-              <div><span className="eyebrow">HARDWARE LIBRARY</span><h2>Комплектующие <span className="muted-count">019</span></h2></div>
+              <div><span className="eyebrow">HARDWARE LIBRARY</span><h2>Комплектующие <span className="muted-count">{String(components.length).padStart(3, "0")}</span></h2></div>
               <button className="icon-button" title="Фильтры"><SlidersHorizontal size={16} /></button>
             </div>
             <div className="catalog-search">
@@ -300,7 +336,7 @@ function App() {
               <div className="studio-title"><span className="eyebrow">YOUR PERSONAL WORKSHOP</span><h2>Моя сборка <span className="live-pill">LIVE</span></h2></div>
               <div className="studio-meta"><span><i /> 8 / 8 СЛОТОВ</span><span className="meta-separator" /><span>LAST EDIT JUST NOW</span></div>
             </div>
-            <PCPreview />
+            <PCPreview gpu={gpu} pcCase={pcCase} />
             <div className="quick-stats">
               <div className="quick-stat"><div className="quick-stat-icon violet"><Cpu size={17} /></div><div><span>PROCESSOR</span><b>{cpu?.name ?? "Не выбран"}</b></div><i className="stat-check"><Check size={12} /></i></div>
               <div className="quick-stat"><div className="quick-stat-icon green"><Layers3 size={17} /></div><div><span>GRAPHICS</span><b>{gpu?.name ?? "Не выбрана"}</b></div><i className="stat-check"><Check size={12} /></i></div>
@@ -361,7 +397,7 @@ function App() {
             <div className="result-chart">
               <div className="chart-top"><span>ПРОГНОЗ FPS</span><span className="chart-legend"><i /> Текущая сборка</span></div>
               <div className="bar-chart">
-                {[{ label: "1080P", value: estimatePerformance(selectedParts, gameId, "1080p") }, { label: "1440P", value: estimatePerformance(selectedParts, gameId, "1440p") }, { label: "4K", value: estimatePerformance(selectedParts, gameId, "4K") }].map((item) => (
+                {[{ label: "1080P", value: estimatePerformance(selectedParts, gameId, "1080p", quality) }, { label: "1440P", value: estimatePerformance(selectedParts, gameId, "1440p", quality) }, { label: "4K", value: estimatePerformance(selectedParts, gameId, "4K", quality) }].map((item) => (
                   <div className="chart-row" key={item.label}><span>{item.label}</span><div className="chart-track"><i style={{ width: Math.min(100, item.value / 4) + "%" }} /></div><b>{item.value} FPS</b></div>
                 ))}
               </div>
