@@ -223,3 +223,67 @@ h1 em, .benchmark-heading h2 em { color: #a89cff; font-style: normal; }
   cursor: progress;
   transform: none;
 }
+
+
+/* Catalog filter controls and resilient product art */
+.icon-button.active-filter {
+  color: #c7bdff;
+  border-color: rgba(145, 131, 255, .55);
+  background: rgba(145, 131, 255, .12);
+}
+.catalog-filter-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px;
+  margin: 10px 0 2px;
+  border: 1px solid rgba(145, 131, 255, .22);
+  border-radius: 8px;
+  background: #171b2a;
+  box-shadow: 0 12px 26px rgba(0,0,0,.24);
+}
+.catalog-filter-menu > span {
+  color: #7e8aa1;
+  font: 7px "DM Mono", monospace;
+  letter-spacing: .12em;
+  padding: 2px 6px 5px;
+}
+.catalog-filter-menu button {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: #9da8bd;
+  padding: 8px 7px;
+  border-radius: 5px;
+  font-size: 9px;
+  cursor: pointer;
+}
+.catalog-filter-menu button:hover,
+.catalog-filter-menu button.selected-filter {
+  color: #dedaff;
+  background: rgba(145, 131, 255, .13);
+}
+.part-visual {
+  isolation: isolate;
+}
+.part-orbit, .part-symbol, .part-mark {
+  z-index: 0;
+}
+.part-image {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.installed-mark {
+  z-index: 2;
+}
+.preview-loading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 20px;
+  color: #9da8bd;
+  font: 8px "DM Mono", monospace;
+  letter-spacing: .1em;
+  gap: 8px;
+}
