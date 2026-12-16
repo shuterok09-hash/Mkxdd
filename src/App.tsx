@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { fetchTechApiIndex, fetchTechApiPart, previewTechApiPart } from "./data/techApi";
+import type { TechApiKind } from "./data/techApi";
 import type { CSSProperties } from "react";
 import type { ComponentCategory, PCComponent } from "./data/components";
 import {
@@ -152,15 +154,15 @@ function PCPreview({ gpu, pcCase }: { gpu?: PCComponent; pcCase?: PCComponent })
   );
 }
 
-function ComponentTile({ component, selected, onSelect }: {
-  component: PCComponent; selected: boolean; onSelect: () => void;
+function ComponentTile({ component, selected, busy, onSelect }: {
+  component: PCComponent; selected: boolean; busy?: boolean; onSelect: () => void;
 }) {
   const icon = categories.find((category) => category.id === component.category)?.icon ?? "cpu";
   return (
-    <button className={"part-card" + (selected ? " is-selected" : "")} onClick={onSelect}>
+    <button className={"part-card" + (selected ? " is-selected" : "")} onClick={onSelect} disabled={busy}>
       <div className="part-visual" style={{ "--part-accent": component.accent } as CSSProperties}>
         {component.imageUrl ? (
-          <img className="part-image" src={component.imageUrl} alt={component.name} title={component.imageSource || component.name} loading="lazy" />
+          <img className="part-image" src={component.imageUrl} alt={component.name} title={component.imageAttribution ? component.imageAttribution + " · " + (component.imageLicense || "See source licence") : component.imageSource || component.name} loading="lazy" />
         ) : (
           <>
             <div className="part-orbit" />
@@ -173,10 +175,10 @@ function ComponentTile({ component, selected, onSelect }: {
       <div className="part-copy">
         <span className="part-brand">{component.brand}</span>
         <strong>{component.name}</strong>
-        <span className="part-spec">{component.specs[0]} · {component.specs[1]}</span>
+        <span className="part-spec">{component.specs[0]} · {component.specs[1]}{component.releaseYear ? " · " + component.releaseYear : ""}</span>
         <div className="part-card-bottom">
-          <b>{formatEuro(component.price)}</b>
-          <span className={selected ? "installed-text" : "install-text"}>{selected ? "УСТАНОВЛЕНО" : "УСТАНОВИТЬ"} <ArrowUpRight size={12} /></span>
+          <b>{component.price > 0 ? formatEuro(component.price) : component.catalogSource === "techapi" ? "DETAILS" : "—"}</b>
+          <span className={selected ? "installed-text" : "install-text"}>{busy ? "ЗАГРУЗКА..." : selected ? "УСТАНОВЛЕНО" : component.catalogSource === "techapi" ? "ОТКРЫТЬ" : "УСТАНОВИТЬ"} {!busy && <ArrowUpRight size={12} />}</span>
         </div>
       </div>
     </button>
@@ -197,6 +199,8 @@ type SavedBuild = {
   quality: string;
 };
 
+type TechCatalogs = { CPU: PCComponent[]; GPU: PCComponent[] };
+
 function App() {
   const [activeCategory, setActiveCategory] = useState<ComponentCategory>("GPU");
   const [search, setSearch] = useState("");
@@ -206,6 +210,15 @@ function App() {
       return stored ? { ...defaultBuild, ...JSON.parse(stored) } : defaultBuild;
     } catch { return defaultBuild; }
   });
+  const [externalComponents, setExternalComponents] = useState<PCComponent[]>(() => {
+    try { return JSON.parse(localStorage.getItem("rigforge:external-components") || "[]") as PCComponent[]; }
+    catch { return []; }
+  });
+  const [techCatalogs, setTechCatalogs] = useState<TechCatalogs>({ CPU: [], GPU: [] });
+  const [techStatus, setTechStatus] = useState<"loading" | "ready" | "partial" | "error">("loading");
+  const [techError, setTechError] = useState("");
+  const [detailsLoading, setDetailsLoading] = useState("");
+  const [catalogPage, setCatalogPage] = useState(0);
   const [gameId, setGameId] = useState("cyberpunk");
   const [resolution, setResolution] = useState("1440p");
   const [quality, setQuality] = useState("high");
@@ -218,11 +231,53 @@ function App() {
 
   useEffect(() => { localStorage.setItem("rigforge:build", JSON.stringify(selectedParts)); }, [selectedParts]);
   useEffect(() => { localStorage.setItem("rigforge:saved-builds", JSON.stringify(savedBuilds)); }, [savedBuilds]);
+  useEffect(() => { localStorage.setItem("rigforge:external-components", JSON.stringify(externalComponents)); }, [externalComponents]);
 
-  const activeItems = useMemo(() => components.filter((item) => item.category === activeCategory)
-    .filter((item) => (item.name + " " + item.brand + " " + item.specs.join(" ")).toLowerCase().includes(search.toLowerCase())), [activeCategory, search]);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.allSettled([fetchTechApiIndex("cpus"), fetchTechApiIndex("gpus")]).then((results) => {
+      if (cancelled) return;
+      const next: TechCatalogs = { CPU: [], GPU: [] };
+      let failures = 0;
+      if (results[0].status === "fulfilled") {
+        const known = new Set(components.filter((item) => item.category === "CPU").map((item) => item.name.toLowerCase()));
+        next.CPU = results[0].value.filter((entry) => !known.has(entry.name.toLowerCase())).map((entry) => previewTechApiPart("cpus", entry));
+      } else { failures += 1; }
+      if (results[1].status === "fulfilled") {
+        const known = new Set(components.filter((item) => item.category === "GPU").map((item) => item.name.toLowerCase()));
+        next.GPU = results[1].value.filter((entry) => !known.has(entry.name.toLowerCase())).map((entry) => previewTechApiPart("gpus", entry));
+      } else { failures += 1; }
+      setTechCatalogs(next);
+      setTechStatus(failures === 2 ? "error" : failures === 1 ? "partial" : "ready");
+      if (failures) setTechError("Не удалось загрузить одну из коллекций TechAPI. Основная база комплектующих остаётся доступна.");
+    }).catch((error: unknown) => {
+      if (!cancelled) {
+        setTechStatus("error");
+        setTechError(error instanceof Error ? error.message : "Ошибка подключения к TechAPI");
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
 
-  const selectedComponents = useMemo(() => categories.map((category) => getComponent(selectedParts[category.id])).filter(Boolean) as PCComponent[], [selectedParts]);
+  useEffect(() => { setCatalogPage(0); }, [activeCategory, search]);
+
+  const activeItems = useMemo(() => {
+    const localItems = components.filter((item) => item.category === activeCategory);
+    const externalItems = activeCategory === "CPU" ? techCatalogs.CPU
+      : activeCategory === "GPU" ? techCatalogs.GPU : [];
+    const query = search.trim().toLowerCase();
+    return [...localItems, ...externalItems].filter((item) => (
+      item.name + " " + item.brand + " " + item.specs.join(" ") + " " + (item.releaseYear ?? "") + " " + (item.socket ?? "")
+    ).toLowerCase().includes(query));
+  }, [activeCategory, search, techCatalogs]);
+
+  const pageSize = 42;
+  const totalPages = Math.max(1, Math.ceil(activeItems.length / pageSize));
+  const visibleItems = activeItems.slice(catalogPage * pageSize, (catalogPage + 1) * pageSize);
+  const catalogTotal = components.length + techCatalogs.CPU.length + techCatalogs.GPU.length;
+
+  const resolveComponent = (id: string) => getComponent(id) ?? externalComponents.find((item) => item.id === id);
+  const selectedComponents = useMemo(() => categories.map((category) => resolveComponent(selectedParts[category.id])).filter(Boolean) as PCComponent[], [selectedParts, externalComponents]);
   const totalPrice = selectedComponents.reduce((sum, item) => sum + item.price, 0);
   const psu = selectedComponents.find((item) => item.category === "Блок питания");
   const gpu = selectedComponents.find((item) => item.category === "GPU");
@@ -248,8 +303,28 @@ function App() {
     cooler?.coolerHeightMm && pcCase?.maxCpuCoolerMm && cooler.coolerHeightMm > pcCase.maxCpuCoolerMm ? "Кулер не помещается по высоте в корпус" : ""
   ].filter(Boolean);
 
-  const installPart = (component: PCComponent) => {
-    setSelectedParts((current) => ({ ...current, [component.category]: component.id }));
+  const installPart = async (component: PCComponent) => {
+    let selectedComponent = component;
+    if (component.catalogSource === "techapi" && component.id.startsWith("techapi:")) {
+      const [, collection, slug] = component.id.split(":");
+      const existing = externalComponents.find((item) => item.id === component.id);
+      if (existing) {
+        selectedComponent = existing;
+      } else {
+        setDetailsLoading(component.id);
+        setTechError("");
+        try {
+          selectedComponent = await fetchTechApiPart(collection as TechApiKind, slug);
+          setExternalComponents((current) => [...current.filter((item) => item.id !== selectedComponent.id), selectedComponent]);
+        } catch (error) {
+          setTechError(error instanceof Error ? error.message : "Не удалось получить характеристики компонента");
+          setDetailsLoading("");
+          return;
+        }
+        setDetailsLoading("");
+      }
+    }
+    setSelectedParts((current) => ({ ...current, [selectedComponent.category]: selectedComponent.id }));
     setBenchmarkDone(false);
   };
 
@@ -305,7 +380,7 @@ function App() {
         <div className="workspace-grid">
           <aside className="catalog-panel panel">
             <div className="panel-heading">
-              <div><span className="eyebrow">HARDWARE LIBRARY</span><h2>Комплектующие <span className="muted-count">{String(components.length).padStart(3, "0")}</span></h2></div>
+              <div><span className="eyebrow">HARDWARE LIBRARY / TECHAPI</span><h2>Комплектующие <span className="muted-count">{String(catalogTotal).padStart(4, "0")}</span></h2></div>
               <button className="icon-button" title="Фильтры"><SlidersHorizontal size={16} /></button>
             </div>
             <div className="catalog-search">
@@ -315,7 +390,8 @@ function App() {
             </div>
             <div className="category-list">
               {categories.map((category, index) => {
-                const count = components.filter((item) => item.category === category.id).length;
+                const count = components.filter((item) => item.category === category.id).length
+                  + (category.id === "CPU" ? techCatalogs.CPU.length : category.id === "GPU" ? techCatalogs.GPU.length : 0);
                 return (
                   <button key={category.id} className={"category-button" + (activeCategory === category.id ? " category-active" : "")} onClick={() => { setActiveCategory(category.id); setSearch(""); }}>
                     <span className="category-icon"><CategoryIcon name={category.icon} size={16} /></span>
@@ -330,12 +406,34 @@ function App() {
             <div className="catalog-divider" />
             <div className="catalog-list-heading"><span>ВЫБЕРИ КОМПЛЕКТУЮЩУЮ</span><span>{String(activeItems.length).padStart(2, "0")} ITEMS</span></div>
             <div className="parts-list">
-              {activeItems.map((component) => (
-                <ComponentTile key={component.id} component={component} selected={selectedParts[component.category] === component.id} onSelect={() => installPart(component)} />
+              {visibleItems.map((component) => (
+                <ComponentTile
+                  key={component.id}
+                  component={component}
+                  selected={selectedParts[component.category] === component.id}
+                  busy={detailsLoading === component.id}
+                  onSelect={() => void installPart(component)}
+                />
               ))}
               {activeItems.length === 0 && <div className="empty-search">Ничего не найдено. Попробуй другое название.</div>}
             </div>
-            <div className="catalog-foot"><Sparkles size={14} /><span>База пополняется новыми моделями</span></div>
+            {activeItems.length > pageSize && (
+              <div className="catalog-pagination">
+                <button disabled={catalogPage === 0} onClick={() => setCatalogPage((page) => Math.max(0, page - 1))}>НАЗАД</button>
+                <span>{catalogPage + 1} / {totalPages} · {activeItems.length} МОДЕЛЕЙ</span>
+                <button disabled={catalogPage + 1 >= totalPages} onClick={() => setCatalogPage((page) => Math.min(totalPages - 1, page + 1))}>ДАЛЕЕ</button>
+              </div>
+            )}
+            <div className="catalog-foot">
+              <Sparkles size={14} />
+              <span>
+                {techStatus === "loading" ? "Загружаем тысячи CPU / GPU моделей..." :
+                  techStatus === "error" ? "Внешний каталог недоступен · локальная база работает" :
+                  techStatus === "partial" ? "TechAPI загружен частично · 129 локальных деталей доступны" :
+                  "TechAPI · " + (techCatalogs.CPU.length + techCatalogs.GPU.length).toLocaleString("ru-RU") + " дополнительных моделей"}
+              </span>
+            </div>
+            {techError && <div className="catalog-error" title={techError}>{techError}</div>}
           </aside>
 
           <section className="studio-column">
