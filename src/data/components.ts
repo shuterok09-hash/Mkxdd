@@ -46,7 +46,7 @@ export type PCComponent = {
 
 type RawPart = Record<string, any>;
 type RawHardware = Record<string, RawPart[]> & { _meta: Record<string, any> };
-const raw = hardware as RawHardware;
+const raw = hardware as unknown as RawHardware;
 
 const palette: Record<string, string> = {
   AMD: "#ee765f", Intel: "#74a9ff", NVIDIA: "#85c96f", "NVIDIA AIB": "#85c96f",
