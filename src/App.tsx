@@ -161,9 +161,9 @@ function App() {
   const pcCase = selectedComponents.find((item) => item.category === "Корпус");
   const cooler = selectedComponents.find((item) => item.category === "Охлаждение");
   const powerDraw = selectedComponents.filter((item) => ["CPU", "GPU", "Охлаждение"].includes(item.category)).reduce((sum, item) => sum + (item.watts ?? 0), 0) + 35;
-  const requiredPower = estimatePowerRequirement(selectedParts);
+  const requiredPower = estimatePowerRequirement(selectedParts, externalComponents);
   const currentGame = games.find((game) => game.id === gameId) ?? games[0];
-  const fps = estimatePerformance(selectedParts, gameId, resolution, quality);
+  const fps = estimatePerformance(selectedParts, gameId, resolution, quality, externalComponents);
   const lowFps = Math.round(fps * 0.72);
 
   const compatibilityIssues = [
@@ -379,7 +379,7 @@ function App() {
             <div className="result-chart">
               <div className="chart-top"><span>ПРОГНОЗ FPS</span><span className="chart-legend"><i /> Текущая сборка</span></div>
               <div className="bar-chart">
-                {[{ label: "1080P", value: estimatePerformance(selectedParts, gameId, "1080p", quality) }, { label: "1440P", value: estimatePerformance(selectedParts, gameId, "1440p", quality) }, { label: "4K", value: estimatePerformance(selectedParts, gameId, "4K", quality) }].map((item) => (
+                {[{ label: "1080P", value: estimatePerformance(selectedParts, gameId, "1080p", quality, externalComponents) }, { label: "1440P", value: estimatePerformance(selectedParts, gameId, "1440p", quality, externalComponents) }, { label: "4K", value: estimatePerformance(selectedParts, gameId, "4K", quality, externalComponents) }].map((item) => (
                   <div className="chart-row" key={item.label}><span>{item.label}</span><div className="chart-track"><i style={{ width: Math.min(100, item.value / 4) + "%" }} /></div><b>{item.value} FPS</b></div>
                 ))}
               </div>
