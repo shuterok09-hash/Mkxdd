@@ -54,7 +54,7 @@ function FanUnit({ x, y, z, tint }: { x: number; y: number; z: number; tint: str
   );
 }
 
-function PCModel() {
+function PCModel({ accent }: { accent: string }) {
   const rig = useThreeRef<THREE.Group>(null!);
   useFrame((state) => {
     if (rig.current) rig.current.rotation.y = -0.22 + Math.sin(state.clock.elapsedTime * 0.24) * 0.12;
@@ -80,7 +80,7 @@ function PCModel() {
       </mesh>
       <mesh position={[0.02, 0.12, 0.98]}>
         <boxGeometry args={[0.85, 1.8, 0.16]} />
-        <meshStandardMaterial color="#26344a" metalness={0.55} roughness={0.38} />
+        <meshStandardMaterial color={accent} metalness={0.55} roughness={0.38} />
       </mesh>
       <mesh position={[0.02, -0.85, 0.93]}>
         <boxGeometry args={[1.6, 0.44, 0.34]} />
@@ -98,9 +98,9 @@ function PCModel() {
         <boxGeometry args={[0.22, 1.08, 0.18]} />
         <meshStandardMaterial color="#d0d8e6" metalness={0.7} roughness={0.28} />
       </mesh>
-      <FanUnit x={0.77} y={1.25} z={0.99} tint="#8e7bff" />
-      <FanUnit x={0.77} y={0.06} z={0.99} tint="#69a7ff" />
-      <FanUnit x={0.77} y={-1.13} z={0.99} tint="#72c8d6" />
+      <FanUnit x={0.77} y={1.25} z={0.99} tint={accent} />
+      <FanUnit x={0.77} y={0.06} z={0.99} tint={accent} />
+      <FanUnit x={0.77} y={-1.13} z={0.99} tint={accent} />
       <mesh position={[0.02, 1.65, 0.91]}>
         <boxGeometry args={[1.55, 0.16, 0.28]} />
         <meshStandardMaterial color="#313d51" metalness={0.6} roughness={0.35} />
@@ -129,7 +129,8 @@ function PCModel() {
   );
 }
 
-function PCPreview() {
+function PCPreview({ gpu, pcCase }: { gpu?: PCComponent; pcCase?: PCComponent }) {
+  const accent = gpu?.accent ?? "#8e7bff";
   return (
     <div className="pc-canvas">
       <div className="canvas-glow" />
@@ -139,13 +140,13 @@ function PCPreview() {
         <directionalLight position={[4, 7, 5]} intensity={2.2} />
         <pointLight position={[-4, 1, 2]} color="#7770ff" intensity={14} distance={11} />
         <pointLight position={[3, -1, -3]} color="#4d9dff" intensity={11} distance={10} />
-        <PCModel />
+        <PCModel accent={accent} />
         <OrbitControls enablePan={false} minDistance={5.5} maxDistance={10} minPolarAngle={0.55} maxPolarAngle={2.15} />
       </Canvas>
       <div className="canvas-controls"><span>DRAG TO ROTATE</span><span>SCROLL TO ZOOM</span></div>
       <div className="canvas-caption">
-        <div><span className="eyebrow">YOUR NEXT BUILD</span><strong>PROJECT // PHANTOM</strong></div>
-        <span className="model-tag">ATX · MID TOWER</span>
+        <div><span className="eyebrow">INSTALLED GRAPHICS</span><strong>{gpu?.name ?? "GPU NOT SELECTED"}</strong></div>
+        <span className="model-tag">{pcCase?.name ?? "CASE NOT SELECTED"}</span>
       </div>
     </div>
   );
@@ -347,11 +348,11 @@ function App() {
           <aside className="build-panel panel">
             <div className="panel-heading build-panel-heading">
               <div><span className="eyebrow">CONFIGURATION</span><h2>Твоя система</h2></div>
-              <span className="build-complete"><Check size={12} /> READY</span>
+              <span className={"build-complete" + (compatibilityIssues.length ? " needs-check" : "")}>{compatibilityIssues.length ? <ShieldCheck size={12} /> : <Check size={12} />} {compatibilityIssues.length ? "CHECK" : "READY"}</span>
             </div>
             <div className="build-score">
               <div className="score-orbit"><div className="score-inner"><span>BUILD</span><b>{Math.max(0, Math.min(99, Math.round((fps / 2.3) + 35)))}</b><small>/ 100</small></div></div>
-              <div className="score-copy"><b>Отличная база</b><span>Сбалансированная игровая система</span><div className="score-bar"><i style={{ width: Math.max(12, Math.min(99, (fps / 2.3) + 35)) + "%" }} /></div></div>
+              <div className="score-copy"><b>{compatibilityIssues.length ? "Нужна проверка" : "Сборка готова"}</b><span>{compatibilityIssues.length ? compatibilityIssues.length + " замечаний по совместимости" : "Конфигурация проходит базовые проверки"}</span><div className="score-bar"><i style={{ width: Math.max(12, Math.min(99, (fps / 2.3) + 35)) + "%" }} /></div></div>
             </div>
             <div className="component-summary">
               <div className="summary-head"><span>УСТАНОВЛЕННЫЕ ДЕТАЛИ</span><span>{selectedComponents.length} / 8</span></div>
@@ -369,12 +370,12 @@ function App() {
             <div className="power-box">
               <div className="power-top"><span><Zap size={14} /> РАСХОД ЭНЕРГИИ</span><b>{powerDraw} <small>W</small></b></div>
               <div className="power-track"><i style={{ width: Math.min(100, (powerDraw / Math.max(1, psu?.watts ?? 850)) * 100) + "%" }} /></div>
-              <div className="power-caption"><span>Estimated system load</span><span>PSU {psu?.watts ?? "—"}W</span></div>
+              <div className="power-caption"><span>Расчётное потребление</span><span>Рекомендация {requiredPower}W · PSU {psu?.watts ?? "—"}W</span></div>
             </div>
             {compatibilityIssues.length > 0 && (
               <div className="compatibility-warning"><ShieldCheck size={15} /><div><b>Проверь совместимость</b>{compatibilityIssues.map((issue) => <span key={issue}>{issue}</span>)}</div></div>
             )}
-            <div className="total-block"><span>ОБЩАЯ СТОИМОСТЬ</span><b>{formatEuro(totalPrice)}</b><small>Ориентировочная стоимость компонентов</small></div>
+            <div className="total-block"><span>ИГРОВАЯ СТОИМОСТЬ СБОРКИ</span><b>{formatEuro(totalPrice)}</b><small>Баланс игрового каталога, не текущие цены магазинов</small></div>
             <div className="build-actions">
               <button className="primary-button" onClick={() => { setBenchmarkDone(true); document.getElementById("benchmark")?.scrollIntoView({ behavior: "smooth" }); }}><Activity size={16} /> Запустить тесты <ArrowUpRight size={15} /></button>
               <button className="secondary-button" onClick={saveBuild}><Save size={15} /> Сохранить сборку</button>
@@ -390,6 +391,7 @@ function App() {
           <div className="benchmark-controls">
             <label className="select-control"><span>ИГРА</span><div><Gamepad2 size={16} /><select value={gameId} onChange={(event) => { setGameId(event.target.value); setBenchmarkDone(false); }}>{games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}</select><ChevronDown size={14} /></div></label>
             <label className="select-control"><span>РАЗРЕШЕНИЕ</span><div><Monitor size={16} /><select value={resolution} onChange={(event) => { setResolution(event.target.value); setBenchmarkDone(false); }}><option>1080p</option><option>1440p</option><option>4K</option></select><ChevronDown size={14} /></div></label>
+            <label className="select-control"><span>КАЧЕСТВО</span><div><SlidersHorizontal size={16} /><select value={quality} onChange={(event) => { setQuality(event.target.value); setBenchmarkDone(false); }}><option value="low">Low</option><option value="high">High</option><option value="ultra">Ultra</option></select><ChevronDown size={14} /></div></label>
             <button className="run-benchmark" onClick={() => setBenchmarkDone(true)}><Activity size={15} /> {benchmarkDone ? "ПЕРЕСЧИТАТЬ" : "ЗАПУСТИТЬ ТЕСТ"} <ArrowUpRight size={14} /></button>
           </div>
           <div className="benchmark-result">
@@ -404,9 +406,9 @@ function App() {
               <div className="chart-footnote">* Модельная оценка, не результат реального запуска игры. Фактический FPS зависит от пресета, драйверов и сцены.</div>
             </div>
             <div className="benchmark-side-stats">
-              <div><span>GPU LOAD</span><b>{gpu ? Math.min(99, Math.round((gpu.gpuScore ?? 0.6) * 65)) : 0}%</b><small>Estimated</small></div>
-              <div><span>CPU LOAD</span><b>{cpu ? Math.min(99, Math.round((cpu.cpuScore ?? 0.7) * 58)) : 0}%</b><small>Estimated</small></div>
-              <div><span>POWER DRAW</span><b>{powerDraw}W</b><small>Component TDP sum</small></div>
+              <div><span>1% LOW</span><b>{lowFps} FPS</b><small>Modelled minimum frame rate</small></div>
+              <div><span>GPU TGP</span><b>{gpu?.watts ?? 0}W</b><small>{gpu?.name ?? "GPU не выбран"}</small></div>
+              <div><span>CPU TDP</span><b>{cpu?.watts ?? 0}W</b><small>{cpu?.name ?? "CPU не выбран"}</small></div>
             </div>
           </div>
           {benchmarkDone && <div className="benchmark-complete"><Check size={14} /> Расчёт завершён · Профиль производительности обновлён</div>}
