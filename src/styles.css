@@ -186,3 +186,40 @@ h1 em, .benchmark-heading h2 em { color: #a89cff; font-style: normal; }
   outline: 1px solid rgba(131, 214, 172, .3);
   outline-offset: -2px;
 }
+
+
+/* Large remote catalogue navigation */
+.catalog-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 10px 1px 2px;
+  color: #78849a;
+  font: 7px "DM Mono", monospace;
+  letter-spacing: .06em;
+}
+.catalog-pagination button {
+  border: 1px solid rgba(145, 131, 255, .22);
+  border-radius: 5px;
+  padding: 6px 8px;
+  color: #b7adff;
+  background: rgba(145, 131, 255, .06);
+  font: inherit;
+  cursor: pointer;
+}
+.catalog-pagination button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+.catalog-error {
+  margin-top: 7px;
+  color: #d5a77e;
+  font: 7px/1.5 "DM Mono", monospace;
+  overflow-wrap: anywhere;
+}
+.part-card:disabled {
+  opacity: .65;
+  cursor: progress;
+  transform: none;
+}
