@@ -14,8 +14,8 @@ import { OrbitControls } from "@react-three/drei";
 import type * as THREE from "three";
 import { useRef as useThreeRef } from "react";
 
-const euro = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-const formatEuro = (value: number) => euro.format(value);
+const credits = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
+const formatEuro = (value: number) => credits.format(value) + " CR";
 
 function CategoryIcon({ name, size = 17 }: { name: string; size?: number }) {
   const props = { size, strokeWidth: 1.8 };
@@ -159,9 +159,15 @@ function ComponentTile({ component, selected, onSelect }: {
   return (
     <button className={"part-card" + (selected ? " is-selected" : "")} onClick={onSelect}>
       <div className="part-visual" style={{ "--part-accent": component.accent } as CSSProperties}>
-        <div className="part-orbit" />
-        <div className="part-symbol"><CategoryIcon name={icon} size={26} /></div>
-        <span className="part-mark">{component.short}</span>
+        {component.imageUrl ? (
+          <img className="part-image" src={component.imageUrl} alt={component.name} title={component.imageSource || component.name} loading="lazy" />
+        ) : (
+          <>
+            <div className="part-orbit" />
+            <div className="part-symbol"><CategoryIcon name={icon} size={26} /></div>
+            <span className="part-mark">{component.short}</span>
+          </>
+        )}
         {selected && <span className="installed-mark"><Check size={12} /></span>}
       </div>
       <div className="part-copy">
