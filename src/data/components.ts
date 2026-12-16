@@ -208,6 +208,7 @@ function mapPart(kind: string, part: RawPart): PCComponent {
     capacityGb: part.capacity_gb,
     source: part.source || null,
     lastVerified: part.last_verified || null,
+    verified: part.verified === true,
     notes: part.notes || ""
   };
 }
