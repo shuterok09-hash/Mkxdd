@@ -17,6 +17,8 @@ export type PCComponent = {
   category: ComponentCategory;
   price: number;
   priceSource?: "simulation";
+  imageUrl?: string;
+  imageSource?: string;
   accent: string;
   short: string;
   specs: string[];
@@ -47,6 +49,53 @@ export type PCComponent = {
 type RawPart = Record<string, any>;
 type RawHardware = Record<string, RawPart[]> & { _meta: Record<string, any> };
 const raw = hardware as unknown as RawHardware;
+
+const productArt: Record<string, { imageUrl: string; imageSource: string }> = {
+  "cpu-r7-9800x3d": {
+    imageUrl: "https://redgaming.it/img/cms/blog/articolo_blog_redgaming_2.png",
+    imageSource: "https://redgaming.it/blog_redgaming/amd_ryzen_7_9800x3d_processore_cpu"
+  },
+  "gpu-rtx-5070-ti-16gb": {
+    imageUrl: "https://www.jbhifi.com.au/cdn/shop/files/6d3fbe155305486f9f89d77d6f07dca3.jpg?v=1756437635",
+    imageSource: "https://www.jbhifi.com.au/products/asus-tuf-gaming-geforce-rtx-5070-ti-16gb-gddr7-oc-edition"
+  },
+  "gpu-rtx-5080-fe": {
+    imageUrl: "https://notebookspec.com/storage/pc-vga/2086-1.png",
+    imageSource: "https://notebookspec.com/pc-vga/2086-nvidia-geforce-rtx-5070-ti-founders-edition.html"
+  },
+  "mb-b850-edge": {
+    imageUrl: "https://thumb.pccomponentes.com/w-530-530/articles/1086/10865293/4961-msi-mpg-b850-edge-ti-wifi-caracteristicas.jpg",
+    imageSource: "https://www.pccomponentes.de/msi-mpg-b850-edge-it-wifi"
+  },
+  "mb-x870e-hero": {
+    imageUrl: "https://www.pcgameshardware.de/screenshots/1280x1024/2024/08/Asus-ROG-Crosshair-X870E-Hero-pcgh.jpg",
+    imageSource: "https://www.pcgameshardware.de/Mainboard-Hardware-154107/News/Asus-ROG-Crosshair-X870E-Hero-im-Detail-1454124/"
+  },
+  "ram-ddr5-32gb-6000": {
+    imageUrl: "https://geekd.dk/cdn/shop/files/1ae2fd8d-b215-4ef1-a4f1-14b09ba66ff5.jpg?v=1684244754",
+    imageSource: "https://geekd.dk/products/g-skill-trident-z5-neo-ddr5-32gb-kit-6000mhz-cl30-ikke-ecc"
+  },
+  "ssd-sn850x-2tb": {
+    imageUrl: "https://www.scan.co.uk/images/products/xlarge/3448882-xl-a.jpg",
+    imageSource: "https://www.scan.co.uk/products/2tb-wd-black-sn850x-m2-2280-pcie-40-x4-nvme-ssd-7300mb-s-read-6600mb-s-write-pc-ps5"
+  },
+  "ssd-t705-2tb": {
+    imageUrl: "https://www.avxperten.dk/images/product/127403/800x800/2.jpg",
+    imageSource: "https://www.avxperten.dk/m-2-ssd/crucial-t705-ssd-harddisk-2tb-2-pcie-5-0-nvme.asp"
+  },
+  "psu-850w-gold": {
+    imageUrl: "https://media.pichau.com.br/media/catalog/product/cache/2f958555330323e505eba7ce930bdf27/c/p/cp-9020270-br.jpg",
+    imageSource: "https://www.pichau.com.br/fonte-corsair-rm850x-850w-atx-3-1-pcie-5-1-full-modular-cybenetics-gold-preto-cp-9020270-br"
+  },
+  "case-o11-d-evo": {
+    imageUrl: "https://tms.co.il/image/catalog/products/O11DERGBX/mY8J7xFfTT.jpg",
+    imageSource: "https://tms.co.il/new/lian-li-o11dergbx"
+  },
+  "cooler-arctic": {
+    imageUrl: "https://img.terabyteshop.com.br/produto/g/water-cooler-arctic-liquid-freezer-iii-360-360mm-intel-amd-black-acfre00136a_206763.jpg",
+    imageSource: "https://www.terabyteshop.com.br/produto/30374/water-cooler-arctic-liquid-freezer-iii-360-360mm-intel-amd-black-acfre00136a"
+  }
+};
 
 const palette: Record<string, string> = {
   AMD: "#ee765f", Intel: "#74a9ff", NVIDIA: "#85c96f", "NVIDIA AIB": "#85c96f",
@@ -119,6 +168,8 @@ function mapPart(kind: string, part: RawPart): PCComponent {
     category,
     price: simulatedValue(kind, part),
     priceSource: "simulation",
+    imageUrl: productArt[part.id]?.imageUrl,
+    imageSource: productArt[part.id]?.imageSource,
     accent: palette[brand] || "#9b92f4",
     short: kind === "cpu" ? "CPU" : kind === "gpu" ? "GPU" : kind === "motherboard" ? "BOARD" : kind === "ram" ? "DDR5" : kind === "storage" ? "NVMe" : kind === "psu" ? `${part.wattage_w}W` : "CASE",
     specs: specs.filter(Boolean),
