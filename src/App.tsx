@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import type { ComponentCategory, PCComponent } from "./data/components";
 import {
   categories, components, defaultBuild, estimatePerformance, games, getComponent
@@ -156,7 +157,7 @@ function ComponentTile({ component, selected, onSelect }: {
   const icon = categories.find((category) => category.id === component.category)?.icon ?? "cpu";
   return (
     <button className={"part-card" + (selected ? " is-selected" : "")} onClick={onSelect}>
-      <div className="part-visual" style={{ "--part-accent": component.accent } as React.CSSProperties}>
+      <div className="part-visual" style={{ "--part-accent": component.accent } as CSSProperties}>
         <div className="part-orbit" />
         <div className="part-symbol"><CategoryIcon name={icon} size={26} /></div>
         <span className="part-mark">{component.short}</span>
