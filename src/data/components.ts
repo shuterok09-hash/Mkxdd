@@ -269,10 +269,11 @@ export function estimatePerformance(
   parts: Record<ComponentCategory, string>,
   gameId: string,
   resolution: string,
-  quality = "high"
+  quality = "high",
+  additionalComponents: PCComponent[] = []
 ) {
-  const cpu = getComponent(parts.CPU);
-  const gpu = getComponent(parts.GPU);
+  const cpu = getComponent(parts.CPU) ?? additionalComponents.find((item) => item.id === parts.CPU);
+  const gpu = getComponent(parts.GPU) ?? additionalComponents.find((item) => item.id === parts.GPU);
   const game = games.find((item) => item.id === gameId) ?? games[0];
   const resolutionFactor = resolution === "4K" ? 0.56 : resolution === "1440p" ? 0.79 : 1;
   const cpuFactor = cpu?.cpuScore ?? tierFactors[cpu?.performanceTier || "mid"] ?? 0.86;
@@ -282,9 +283,12 @@ export function estimatePerformance(
   return Math.max(1, Math.round(game.base * gpuFactor * cpuLimit * resolutionFactor * qualityFactor));
 }
 
-export function estimatePowerRequirement(parts: Record<ComponentCategory, string>) {
-  const cpu = getComponent(parts.CPU);
-  const gpu = getComponent(parts.GPU);
+export function estimatePowerRequirement(
+  parts: Record<ComponentCategory, string>,
+  additionalComponents: PCComponent[] = []
+) {
+  const cpu = getComponent(parts.CPU) ?? additionalComponents.find((item) => item.id === parts.CPU);
+  const gpu = getComponent(parts.GPU) ?? additionalComponents.find((item) => item.id === parts.GPU);
   return Math.ceil(((cpu?.watts || 65) + (gpu?.watts || 0) + 150) * 1.2);
 }
 
