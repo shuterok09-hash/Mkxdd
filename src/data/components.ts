@@ -57,6 +57,18 @@ type RawHardware = Record<string, RawPart[]> & { _meta: Record<string, any> };
 const raw = hardware as unknown as RawHardware;
 
 const productArt: Record<string, { imageUrl: string; imageSource: string }> = {
+  "cpu-cu7-265k": {
+    imageUrl: "https://cdn.visaovip.com/img/prod/processador-intel-core-ultra-7-265k-socket-lga-1851-30mb/48620/686254.jpg",
+    imageSource: "https://www.visaovip.com/prod/cpu-intel/processador-intel-core-ultra-7-265k-socket-lga-1851-30mb/48620/"
+  },
+  "gpu-nvidia-asus-rog-astral-rtx5090-o32g": {
+    imageUrl: "https://ddtech.mx/assets/uploads/f6f53db7aa61c80eebbdc5c8b38473aa.png",
+    imageSource: "https://ddtech.mx/producto/tarjeta-de-video-asus-rog-astral-geforce-rtx-5090-oc-edition-32gb-gddr7-512-bit-pci-express-5-0-displayport-x3-hdmi-x2-rog-astral-rtx5090-o32g-gaming?id=16821"
+  },
+  "psu-1000w-plat": {
+    imageUrl: "https://cdn.visaovip.com/img/prod/fonte-de-alimentacao-corsair-hx1000i-1000w-atx-modular-80-plus-platinum-cp-9020259-na/40924/586502.jpg",
+    imageSource: "https://www.visaovip.com/prod/fonte-de-alimentacao/fonte-atx-1000w-corsair-hx1000i-80-plus-platinum-modular-cp-9020259-na/40924/"
+  },
   "cpu-r7-9800x3d": {
     imageUrl: "https://redgaming.it/img/cms/blog/articolo_blog_redgaming_2.png",
     imageSource: "https://redgaming.it/blog_redgaming/amd_ryzen_7_9800x3d_processore_cpu"
@@ -64,10 +76,6 @@ const productArt: Record<string, { imageUrl: string; imageSource: string }> = {
   "gpu-rtx-5070-ti-16gb": {
     imageUrl: "https://www.jbhifi.com.au/cdn/shop/files/6d3fbe155305486f9f89d77d6f07dca3.jpg?v=1756437635",
     imageSource: "https://www.jbhifi.com.au/products/asus-tuf-gaming-geforce-rtx-5070-ti-16gb-gddr7-oc-edition"
-  },
-  "gpu-rtx-5080-fe": {
-    imageUrl: "https://notebookspec.com/storage/pc-vga/2086-1.png",
-    imageSource: "https://notebookspec.com/pc-vga/2086-nvidia-geforce-rtx-5070-ti-founders-edition.html"
   },
   "mb-b850-edge": {
     imageUrl: "https://thumb.pccomponentes.com/w-530-530/articles/1086/10865293/4961-msi-mpg-b850-edge-ti-wifi-caracteristicas.jpg",
@@ -214,6 +222,8 @@ const cooling: PCComponent[] = [
   {
     id: "cooler-kraken", name: "Kraken Elite 360", brand: "NZXT",
     category: "Охлаждение", price: 279, priceSource: "simulation",
+    imageUrl: "https://nzxt.com/cdn/shop/files/baFbGw_ed91515a-eb4a-48b0-be49-1c0439edbdb6.png?v=1744382540&width=1000",
+    imageSource: "https://nzxt.com/products/kraken-360-elite-2025",
     accent: "#d8a4ed", short: "ELITE",
     specs: ["СЖО 360 мм", "LCD-дисплей", "3 × F120P"], watts: 12,
     coolerType: "AIO", coolerSize: 360, supportedSockets: ["AM5", "LGA1851", "LGA1700"]
