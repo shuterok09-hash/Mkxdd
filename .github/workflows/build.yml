@@ -32,3 +32,14 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+      - name: Package complete project
+        run: |
+          zip -qr RIGFORGE-project.zip . \
+            -x "./.git/*" "./node_modules/*" "./RIGFORGE-project.zip"
+      - name: Upload complete project
+        uses: actions/upload-artifact@v4
+        with:
+          name: rigforge-complete-project
+          path: RIGFORGE-project.zip
+          if-no-files-found: error
+          retention-days: 14
