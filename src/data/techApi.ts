@@ -46,6 +46,7 @@ type TechApiDetail = {
     graphics?: { percentile?: number | null; tier?: string | null };
   };
   verified?: boolean;
+  url?: string;
   source_urls?: string[];
   image_url?: string | null;
   image_license?: string | null;
