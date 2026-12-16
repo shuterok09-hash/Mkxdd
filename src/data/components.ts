@@ -61,6 +61,10 @@ const productArt: Record<string, { imageUrl: string; imageSource: string }> = {
     imageUrl: "https://cdn.visaovip.com/img/prod/processador-intel-core-ultra-7-265k-socket-lga-1851-30mb/48620/686254.jpg",
     imageSource: "https://www.visaovip.com/prod/cpu-intel/processador-intel-core-ultra-7-265k-socket-lga-1851-30mb/48620/"
   },
+  "gpu-rtx-5080-fe": {
+    imageUrl: "https://www.officinadigitale.com/46762-thickbox_default/nvidia-geforce-rtx-5080-founders-edition.jpg",
+    imageSource: "https://www.officinadigitale.com/schede-video/44581-nvidia-geforce-rtx-5080-founders-edition.html"
+  },
   "gpu-nvidia-asus-rog-astral-rtx5090-o32g": {
     imageUrl: "https://ddtech.mx/assets/uploads/f6f53db7aa61c80eebbdc5c8b38473aa.png",
     imageSource: "https://ddtech.mx/producto/tarjeta-de-video-asus-rog-astral-geforce-rtx-5090-oc-edition-32gb-gddr7-512-bit-pci-express-5-0-displayport-x3-hdmi-x2-rog-astral-rtx5090-o32g-gaming?id=16821"
@@ -70,8 +74,8 @@ const productArt: Record<string, { imageUrl: string; imageSource: string }> = {
     imageSource: "https://www.visaovip.com/prod/fonte-de-alimentacao/fonte-atx-1000w-corsair-hx1000i-80-plus-platinum-modular-cp-9020259-na/40924/"
   },
   "cpu-r7-9800x3d": {
-    imageUrl: "https://redgaming.it/img/cms/blog/articolo_blog_redgaming_2.png",
-    imageSource: "https://redgaming.it/blog_redgaming/amd_ryzen_7_9800x3d_processore_cpu"
+    imageUrl: "https://cdn.miswag.me/images/images/a0209658-3557-4c3e-8d71-c4bdece29755.webp",
+    imageSource: "https://miswag.com/products/1756138553"
   },
   "gpu-rtx-5070-ti-16gb": {
     imageUrl: "https://www.jbhifi.com.au/cdn/shop/files/6d3fbe155305486f9f89d77d6f07dca3.jpg?v=1756437635",
@@ -98,16 +102,16 @@ const productArt: Record<string, { imageUrl: string; imageSource: string }> = {
     imageSource: "https://www.avxperten.dk/m-2-ssd/crucial-t705-ssd-harddisk-2tb-2-pcie-5-0-nvme.asp"
   },
   "psu-850w-gold": {
-    imageUrl: "https://media.pichau.com.br/media/catalog/product/cache/2f958555330323e505eba7ce930bdf27/c/p/cp-9020270-br.jpg",
-    imageSource: "https://www.pichau.com.br/fonte-corsair-rm850x-850w-atx-3-1-pcie-5-1-full-modular-cybenetics-gold-preto-cp-9020270-br"
+    imageUrl: "https://media.materiel.net/r900/products/MN0006192076.jpg",
+    imageSource: "https://www.materiel.net/produit/202411180060.html"
   },
   "case-o11-d-evo": {
-    imageUrl: "https://tms.co.il/image/catalog/products/O11DERGBX/mY8J7xFfTT.jpg",
-    imageSource: "https://tms.co.il/new/lian-li-o11dergbx"
+    imageUrl: "https://cdn.hstatic.net/products/200000921511/bpstore-case-lian-li-o11d-evo-rgb__8___f8a4b61c3cd34c19b51d45dcc67f7de6.jpg",
+    imageSource: "https://bpstore.vn/products/case-lian-li-o11-dynamic-evo-rgb"
   },
   "cooler-arctic": {
-    imageUrl: "https://img.terabyteshop.com.br/produto/g/water-cooler-arctic-liquid-freezer-iii-360-360mm-intel-amd-black-acfre00136a_206763.jpg",
-    imageSource: "https://www.terabyteshop.com.br/produto/30374/water-cooler-arctic-liquid-freezer-iii-360-360mm-intel-amd-black-acfre00136a"
+    imageUrl: "https://geekd.dk/cdn/shop/files/e812309995756b89df2d0f3c39c51c4d.jpg?v=1736321330",
+    imageSource: "https://geekd.dk/products/arctic-cooling-liquid-freezer-iii-360-black"
   }
 };
 
