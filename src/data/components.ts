@@ -17,6 +17,12 @@ export type PCComponent = {
   category: ComponentCategory;
   price: number;
   priceSource?: "simulation";
+  catalogSource?: "techapi" | "techfuelhq";
+  releaseYear?: number | null;
+  verified?: boolean;
+  sourceUrls?: string[];
+  imageLicense?: string;
+  imageAttribution?: string;
   imageUrl?: string;
   imageSource?: string;
   accent: string;
