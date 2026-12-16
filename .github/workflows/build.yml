@@ -21,6 +21,8 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Validate curated hardware catalog
+        run: npm run validate:catalog
       - name: Build application
         run: npm run build
       - name: Upload production build
