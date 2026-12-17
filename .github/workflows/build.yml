@@ -18,9 +18,9 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: Validate curated hardware catalog
         run: npm run validate:catalog
       - name: Build application
@@ -44,6 +44,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows installer and portable executable
+        run: npm run desktop:dist
+      - name: Upload Windows executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: RIGFORGE-Windows-EXE
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
   android-apk:
     runs-on: ubuntu-latest
     steps:
@@ -52,14 +73,14 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
       - name: Build web app
         run: npm run build
       - name: Add Android platform
