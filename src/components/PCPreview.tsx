@@ -69,17 +69,18 @@ function Fan({
   );
 }
 
-function Cable({ points, color = "#252e3d", radius = 0.035 }: {
+function Cable({ points, color = "#252e3d", radius = 0.035, visible = true }: {
   points: Point3[];
   color?: string;
   radius?: number;
+  visible?: boolean;
 }) {
   const curve = useMemo(
     () => new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))),
     [points]
   );
   return (
-    <mesh>
+    <mesh visible={visible}>
       <tubeGeometry args={[curve, 32, radius, 8, false]} />
       <meshStandardMaterial color={color} metalness={0.18} roughness={0.72} />
     </mesh>
@@ -110,9 +111,6 @@ function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInst
   boardInstalled: boolean;
 }) {
   const rig = useRef<THREE.Group>(null!);
-  const gpuColor = useMemo(() => new THREE.Color(accent), [accent]);
-  const frameColor = useMemo(() => new THREE.Color(caseAccent), [caseAccent]);
-
   useFrame((state) => {
     if (rig.current) {
       rig.current.rotation.y = -0.24 + Math.sin(state.clock.elapsedTime * 0.22) * 0.045;
@@ -238,7 +236,7 @@ function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInst
       ))}
 
       {/* Top mounted radiator and twin fans */}
-      <mesh position={[-0.12, 1.83, 0.12]}>
+      <mesh visible={coolerInstalled} position={[-0.12, 1.83, 0.12]}>
         <boxGeometry args={[1.9, 0.38, 0.58]} />
         <meshStandardMaterial color="#1a2433" metalness={0.78} roughness={0.31} />
       </mesh>
@@ -249,15 +247,17 @@ function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInst
         points={[[-0.48, 0.83, 0.27], [-0.84, 1.12, 0.42], [-0.93, 1.65, 0.42], [-0.67, 1.83, 0.38]]}
         color="#202b3a"
         radius={0.045}
+        visible={coolerInstalled}
       />
       <Cable
         points={[[-0.32, 0.83, 0.27], [-0.03, 1.12, 0.42], [0.12, 1.62, 0.42], [0.38, 1.83, 0.38]]}
         color="#202b3a"
         radius={0.045}
+        visible={coolerInstalled}
       />
 
       {/* Full-length graphics card with triple independent fans */}
-      <group position={[-0.06, -0.67, 0.15]}>
+      <group position={[-0.06, -0.67, 0.15]} visible={gpuInstalled}>
         <mesh castShadow>
           <boxGeometry args={[2.65, 0.48, 0.78]} />
           <meshStandardMaterial color="#202b39" metalness={0.78} roughness={0.27} />
@@ -307,10 +307,6 @@ function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInst
           thickness={0.08}
           depthWrite={false}
         />
-      </mesh>
-      <mesh position={[0, 0, 1.257]}>
-        <boxGeometry args={[2.96, 4.32, 0.018]} />
-        <meshBasicMaterial color="#9fb4d0" transparent opacity={0.08} wireframe />
       </mesh>
       <mesh position={[1.53, 0, 1.18]}>
         <boxGeometry args={[0.035, 4.2, 0.035]} />
@@ -386,11 +382,11 @@ function PCPreview({
           cpuInstalled={Boolean(cpu)}
           boardInstalled={Boolean(motherboard)}
         />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.47, 0]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.25, 0]}>
           <planeGeometry args={[200, 200]} />
           <meshStandardMaterial color="#111724" metalness={0.2} roughness={0.88} />
         </mesh>
-        <ContactShadows position={[0, -2.44, 0]} opacity={0.42} scale={7.5} blur={2.8} far={4.5} />
+        <ContactShadows position={[0, -2.235, 0]} opacity={0.42} scale={7.5} blur={2.8} far={4.5} />
         <OrbitControls
           makeDefault
           enablePan={false}
