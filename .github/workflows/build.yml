@@ -55,7 +55,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Build portable Windows EXE
+      - name: Build Windows installer EXE
         run: npm run desktop:dist
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
