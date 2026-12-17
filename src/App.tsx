@@ -334,7 +334,7 @@ function App() {
               <div className="studio-meta"><span><i /> 8 / 8 СЛОТОВ</span><span className="meta-separator" /><span>LAST EDIT JUST NOW</span></div>
             </div>
             <Suspense fallback={<div className="pc-canvas preview-loading"><span className="live-dot" /> LOADING 3D HARDWARE PREVIEW...</div>}>
-              <PCPreview gpu={gpu} pcCase={pcCase} />
+              <PCPreview gpu={gpu} pcCase={pcCase} cpu={cpu} memory={memory} cooler={cooler} motherboard={motherboard} />
             </Suspense>
             <div className="quick-stats">
               <div className="quick-stat"><div className="quick-stat-icon violet"><Cpu size={17} /></div><div><span>PROCESSOR</span><b>{cpu?.name ?? "Не выбран"}</b></div><i className="stat-check"><Check size={12} /></i></div>
