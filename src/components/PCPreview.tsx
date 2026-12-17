@@ -100,12 +100,14 @@ function RGBStrip({ position, rotation = [0, 0, 0], length, tint }: {
   );
 }
 
-function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInstalled }: {
+function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInstalled, cpuInstalled, boardInstalled }: {
   accent: string;
   caseAccent: string;
   gpuInstalled: boolean;
   memoryInstalled: boolean;
   coolerInstalled: boolean;
+  cpuInstalled: boolean;
+  boardInstalled: boolean;
 }) {
   const rig = useRef<THREE.Group>(null!);
   const gpuColor = useMemo(() => new THREE.Color(accent), [accent]);
@@ -153,7 +155,7 @@ function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInst
       {/* Motherboard and its I/O, heatsinks and PCIe details */}
       <mesh position={[-0.06, 0.08, -0.43]}>
         <boxGeometry args={[2.75, 4.12, 0.1]} />
-        <meshStandardMaterial color="#101c29" metalness={0.34} roughness={0.58} />
+        <meshStandardMaterial color={boardInstalled ? "#101c29" : "#28313e"} metalness={0.34} roughness={0.58} />
       </mesh>
       <mesh position={[-0.06, 0.08, -0.365]}>
         <boxGeometry args={[2.55, 3.92, 0.035]} />
@@ -195,15 +197,15 @@ function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInst
       </mesh>
       <mesh position={[-0.48, 0.83, -0.075]}>
         <boxGeometry args={[0.69, 0.69, 0.1]} />
-        <meshStandardMaterial color="#69778a" metalness={0.92} roughness={0.2} />
+        <meshStandardMaterial color={cpuInstalled ? "#69778a" : "#273343"} metalness={0.92} roughness={0.2} />
       </mesh>
       <mesh position={[-0.48, 0.83, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.34, 0.34, 0.16, 48]} />
-        <meshStandardMaterial color="#161f2e" metalness={0.82} roughness={0.22} />
+        <meshStandardMaterial color={coolerInstalled ? "#161f2e" : "#263447"} metalness={0.82} roughness={0.22} />
       </mesh>
       <mesh position={[-0.48, 0.83, 0.115]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.265, 0.025, 10, 48]} />
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.25} />
+        <meshStandardMaterial color={coolerInstalled ? accent : "#637084"} emissive={coolerInstalled ? accent : "#263040"} emissiveIntensity={coolerInstalled ? 1.25 : 0.12} />
       </mesh>
       <mesh position={[-0.48, 0.83, 0.13]}>
         <circleGeometry args={[0.22, 48]} />
@@ -240,7 +242,7 @@ function PCModel({ accent, caseAccent, gpuInstalled, memoryInstalled, coolerInst
         <boxGeometry args={[1.9, 0.38, 0.58]} />
         <meshStandardMaterial color="#1a2433" metalness={0.78} roughness={0.31} />
       </mesh>
-      {[-0.62, 0.28].map((x) => (
+      {[-0.62, 0.28].filter(() => coolerInstalled).map((x) => (
         <Fan key={"top-fan-" + x} position={[x, 1.82, 0.48]} tint={accent} size={0.72} />
       ))}
       <Cable
@@ -381,6 +383,8 @@ function PCPreview({
           gpuInstalled={Boolean(gpu)}
           memoryInstalled={Boolean(memory)}
           coolerInstalled={Boolean(cooler)}
+          cpuInstalled={Boolean(cpu)}
+          boardInstalled={Boolean(motherboard)}
         />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.47, 0]}>
           <planeGeometry args={[200, 200]} />
